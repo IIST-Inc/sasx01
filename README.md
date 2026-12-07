@@ -87,7 +87,17 @@ They require explicit `--force` consent and pause before touch operations.
 PQC runs only on firmware x.17.0 or later; firmware x.16.x runs existing functions.
 Each suite uses only its language's dependencies and prints concise results.
 
-Build the usage documentation with `make docs`.
+For Windows PowerShell, from `docs/mkdocs` with your Python environment active:
+
+```powershell
+python -m pip install -r requirements.txt
+.\serve.ps1
+```
+
+Open <http://127.0.0.1:8000> and press Ctrl+C to stop the server. The PowerShell
+scripts use `docs/mkdocs/.venv` when present, otherwise the current Python.
+Use `.\build.ps1` to build the static documentation. On Linux/macOS, use
+`./serve.sh` in that directory or `make docs` at the repository root to build.
 
 [Command reference](docs/mkdocs/docs/command-reference.md) |
 [BYO guide](docs/mkdocs/docs/byo-guide.md) |

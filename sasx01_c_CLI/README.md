@@ -35,6 +35,10 @@ This package supports:
 
 `--cmd-file` keeps one live session open, so secure-session state and command-to-command placeholders are preserved.
 
+## Public secure channel
+
+> **The public release provides an unsigned secure channel that remains usable. Signed secure channels and customized security functions are paid offerings. Contact the IIST business service team for commercial options.**
+
 ## Contents
 
 - `src/`, `include/`: native CLI implementation
@@ -79,7 +83,7 @@ Notes:
 
 - `BDIR` controls where artifacts are written.
 - `build/current` is refreshed to point at the active `BDIR`.
-- `KDIR` is accepted for parity with higher-level SDK/package-root automation. This CLI repo itself only builds user-space binaries.
+- `KDIR` is not required for this user-space CLI.
 - `show-config` prints the resolved host or cross settings.
 
 ## One-Line Launch
@@ -92,7 +96,7 @@ The root launcher path is stable and does not depend on the current shell direct
 
 The launcher always resolves the latest host build through `build/current`.
 
-Shared family documentation for C, Python, and future WebSerial variants lives under:
+Shared family documentation for C and Python CLIs lives under:
 
 ```bash
 ../docs/mkdocs/

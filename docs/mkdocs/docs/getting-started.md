@@ -54,6 +54,10 @@ The current C and Python CLIs both default to:
 
 ## First Interactive Session
 
+!!! warning "Public secure channel"
+
+    **The public release provides an unsigned secure channel that remains usable. Signed secure channels and customized security functions are paid offerings. Contact the IIST business service team for commercial options.**
+
 If you are starting from a fresh shell and only want to prove the device is
 reachable, this is the recommended first sequence:
 
@@ -110,11 +114,11 @@ The Python launcher prefers `.venv/bin/python` when it exists and otherwise fall
 
 ## Acceptance Tests
 
-Choose one implementation and your serial port. Use a disposable test key:
-the positive-path sequence resets applications and changes device data.
+Each language includes its own acceptance runner and instructions under `tests/`:
 
-```bash
-sasx01_c_CLI/build/current/host/bin/sasx01_c_cli --port /dev/ttyACM0 --cmd-file sasx01_c_CLI/cmds_list.txt
-# Or Python only, using the interpreter with its dependencies installed:
-python sasx01_py_CLI/cli_cmd.py --port COM1 --cmd-file sasx01_py_CLI/cmds_list.txt
-```
+- `sasx01_c_CLI/tests/README.md`
+- `sasx01_py_CLI/tests/README.md`
+
+**These suites erase all four CLI applications. Use a disposable test key.**
+Follow the README for your chosen language, including dependencies, explicit
+`--force` consent, and touch prompts.

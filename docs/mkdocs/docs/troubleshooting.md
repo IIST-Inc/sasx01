@@ -35,7 +35,11 @@ Try:
 
 That is expected.
 
-The CLI decrypts responses locally, so the terminal remains readable. A packet capture is where the encrypted transport becomes visible.
+The CLI decrypts responses locally, so the terminal remains readable.
+
+!!! warning "Public secure channel"
+
+    **The public release provides an unsigned secure channel that remains usable. Signed secure channels and customized security functions are paid offerings. Contact the IIST business service team for commercial options.**
 
 ## The C Launcher Cannot Find The Built Binary
 

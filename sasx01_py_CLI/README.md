@@ -33,6 +33,10 @@ Standalone Python CLI for SASx01 devices. This export is self-contained and supp
 
 `--cmd-file` keeps one persistent connection open for the whole run, so secure-session state and placeholder substitutions work across commands.
 
+## Public secure channel
+
+> **The public release provides an unsigned secure channel that remains usable. Signed secure channels and customized security functions are paid offerings. Contact the IIST business service team for commercial options.**
+
 ## Contents
 
 - `cli_cmd.py`: main interactive and batch CLI
@@ -61,7 +65,7 @@ pip install -r requirements.txt
 
 The launcher prefers `.venv/bin/python` when it exists, otherwise it falls back to `python3`.
 
-Shared family documentation for C, Python, and future WebSerial variants lives under:
+Shared family documentation for C and Python CLIs lives under:
 
 ```bash
 ../docs/mkdocs/

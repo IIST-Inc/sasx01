@@ -32,6 +32,10 @@ C and Python command-line interfaces for SASX01 devices, with application exampl
 
 Current release: `1.0.2`.
 
+## Public secure channel
+
+> **The public release provides an unsigned secure channel that remains usable. Signed secure channels and customized security functions are paid offerings. Contact the IIST business service team for commercial options.**
+
 ## Quick start
 
 Choose the implementation you need. Each setup command operates independently.
@@ -68,11 +72,11 @@ On Windows, run `python sasx01_py_CLI/cli_cmd.py --port COM1 --cmd "info"`.
 | Firmware | Existing commands | ML-DSA-65 / ML-KEM-768 |
 | --- | --- | --- |
 | `x.16.x` | Supported | Blocked locally with a warning |
-| `x.17.0` and later feature versions | Supported | Enabled |
+| `x.17.0` or later | Supported | Enabled |
 | Unknown version | Available | Blocked until version discovery succeeds |
 
-Both CLIs check PQC requests, including `raw`. A read-only `info` query discovers
-an uncached version. Once `x.16.x` is known, PQC attempts send no requests.
+On `x.16.x`, both CLIs warn and send no PQC command. Run `info` to check
+the connected device's firmware.
 See [firmware compatibility](docs/mkdocs/docs/firmware-compatibility.md).
 
 ## Hardware acceptance and documentation

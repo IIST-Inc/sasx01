@@ -24,7 +24,7 @@
 # Contact IIST Inc. for licensing and commercial use.
 
 site_name: SASX01 CLI Family
-site_description: Shared command contract and usage guide for the SASX01 C, Python, and future WebSerial CLIs
+site_description: Usage guide for the SASX01 C and Python CLIs
 site_url: ""
 docs_dir: docs
 site_dir: site
@@ -38,11 +38,11 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Getting Started: getting-started.md
-  - Behavior Contract: contract.md
+  - Command Usage: contract.md
   - Automation And Test: automation.md
   - Command Reference: command-reference.md
   - Modes And Lifecycle: modes-and-lifecycle.md
   - BYO Usage Guide: byo-guide.md
   - Firmware Compatibility: firmware-compatibility.md
-  - Implementation Notes: implementations.md
+  - Choosing a CLI: implementations.md
   - Troubleshooting: troubleshooting.md

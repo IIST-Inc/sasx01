@@ -21,17 +21,15 @@ This software is provided "as is", without warranty of any kind.
 Contact IIST Inc. for licensing and commercial use.
 -->
 
-# Behavior Contract
+# Command Usage
 
-## Short Answer
+## C and Python
 
-The C and Python CLIs should expose the same interactive command syntax.
+The C and Python CLIs use the same interactive command syntax.
 
-If one implementation gains or changes a command, the other implementations should be updated unless the runtime makes that impossible.
+## Interactive commands
 
-## Shared Interactive Contract
-
-These commands are part of the common contract:
+The following commands are available:
 
 - `ports`
 - `open [--force] [--no-lock] <PORT> [BAUD]`
@@ -56,9 +54,9 @@ These commands are part of the common contract:
 - `otp ...`
 - `byo ...`
 
-## Shared Automation Contract
+## Command files
 
-The same command files should run on both current implementations.
+Use the same command-file syntax with either implementation.
 
 Shared placeholders:
 
@@ -66,18 +64,9 @@ Shared placeholders:
 - `{{LAST_PLAINTEXT}}`
 - `{{LAST_SIGNATURE}}`
 
-## Runtime-Specific Differences That Are Acceptable
+## Runtime requirements
 
-These are acceptable implementation differences because they are packaging constraints, not command-language differences:
+- Build the C CLI before use.
+- Install Python and the packages in `requirements.txt` for the Python CLI.
 
-- C CLI must be compiled before use
-- Python CLI depends on a Python runtime and packages from `requirements.txt`
-- a future WebSerial CLI cannot be called directly from a terminal in the same way as C or Python
-
-## Runtime-Specific Differences That Are Not Acceptable
-
-These should be treated as bugs or incomplete parity:
-
-- a shared command exists in one CLI but not the other
-- a shared command uses different flag names
-- a shared command file works in one CLI but not the other without a clear documented limitation
+See [Choosing a CLI](implementations.md) for setup options.

@@ -23,7 +23,7 @@ Contact IIST Inc. for licensing and commercial use.
 
 # Changelog
 
-## Unreleased
+## Current
 
 - Add C PQC commands and firmware compatibility checks.
 - Block PQC requests on 16.x firmware.
@@ -31,7 +31,7 @@ Contact IIST Inc. for licensing and commercial use.
 
 ## 1.0.2
 
-- Improve device-info parsing and hardware persistence tests.
+- Improve device-info parsing.
 
 ## 1.0.1
 

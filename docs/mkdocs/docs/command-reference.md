@@ -47,17 +47,21 @@ set-pin / activate as needed
 
 ## Connection And Session Commands
 
+!!! warning "Public secure channel"
+
+    **The public release provides an unsigned secure channel that remains usable. Signed secure channels and customized security functions are paid offerings. Contact the IIST business service team for commercial options.**
+
 | Command | What It Does | When You Use It | Notes |
 | --- | --- | --- | --- |
 | `ports` | Lists serial ports that look like SASX01 devices. | First discovery step when you do not know which port the key is on. | Helpful before `open` and useful in operator instructions or support logs. |
 | `open [--force] [--no-lock] <PORT> [BAUD]` | Opens a serial connection to the device. | Any time the CLI is not already connected, or when you want to switch ports manually. | `--force` clears a stale lock from a previous crashed session. `--no-lock` is only for controlled environments where you intentionally manage exclusivity elsewhere. |
-| `info` | Reads model, product name, UID, firmware, and SESIP strings. | Device identification, provisioning checks, customer support capture, manufacturing validation. | Good first read after opening a port because it proves you are talking to the expected device. |
+| `info` | Reads model, product name, UID, firmware, and SESIP strings. | Device identification, provisioning, and customer support. | Good first read after opening a port because it proves you are talking to the expected device. |
 | `trng` | Reads 32 bytes of hardware random data. | RNG smoke tests, entropy-source demonstrations, integration verification. | This is not key management by itself; it is a direct random-data read. |
-| `secure` | Establishes the secure transport channel. | Any run where you want confidentiality and integrity on the wire, especially for secrets, credentials, or BYO material. | Terminal output still looks readable because the CLI decrypts locally before printing it. A packet sniffer should see the encrypted transport instead of plain command traffic. |
-| `raw <HEX...>` | Sends raw protocol bytes directly. | Low-level debugging, packet validation, protocol bring-up, investigation of new firmware behavior. | Not a normal customer workflow. Use it only when you understand the underlying protocol framing and semantics. |
-| `verbose on|off` | Enables or disables framed packet logging. | Troubleshooting, support capture, protocol investigation, parity comparisons between CLIs. | Useful when comparing terminal behavior against sniffed traffic or firmware logs. |
+| `secure` | Establishes an encrypted transport channel. | Encrypting CLI traffic between the host and device. | The public channel is unsigned. Signed secure channels and customized security functions are paid offerings available through the IIST business service team. Terminal responses are decrypted locally for display. |
+| `raw <HEX...>` | Sends raw protocol bytes directly. | Advanced diagnostics using documented command bytes. | Not a normal customer workflow. Use it only when you understand the underlying protocol framing and semantics. |
+| `verbose on|off` | Enables or disables framed packet logging. | Troubleshooting and customer support. | Logs may contain sensitive data; review them before sharing. |
 | `clear` | Clears the terminal screen. | Cosmetic cleanup during long interactive sessions or demos. | Has no device-side effect. |
-| `help` | Prints the command summary for the current CLI. | Fast reminder during interactive use or operator handoff. | It is the quickest way to confirm the implementation is exposing the expected shared contract. |
+| `help` | Prints the command summary for the current CLI. | Fast reminder during interactive use or operator handoff. | Use it to review available commands. |
 | `quit` / `exit` | Ends the CLI session. | Cleanly leaving interactive mode. | Has no device-side effect beyond closing the host session. |
 
 ## Mode And Application Control
@@ -76,7 +80,7 @@ application is usable.
 | `activate <PIN>` | Activates the current mode with its PIN. | Before using a protected application after setup, after deactivation, or after a reset/change cycle. | Think of this as unlocking the current app context. |
 | `deactivate` | Deactivates the current mode. | End of a protected operation, operator handoff, demo cleanup, or explicit session closure. | Good hygiene when you want to leave the device in a locked app state. |
 | `reset-app` | Resets only the current application mode. | Re-provisioning one mode without disturbing the others. | This is the normal cleanup command when you are iterating on one manager at a time. |
-| `reset-all [--skip <MODE> ...]` | Walks all modes and resets them in sequence. | Full wipe, lab reset, manufacturing prep, clean demo reset. | Use `--skip` when one mode must be preserved while the others are cleared. |
+| `reset-all [--skip <MODE> ...]` | Walks all modes and resets them in sequence. | Erasing applications before re-provisioning. | Use `--skip` when one mode must be preserved while the others are cleared. |
 
 ## API Key Manager
 
@@ -200,7 +204,7 @@ operations without exporting the private key.
 | `byo sign-status` | Shows which signing-key slots exist. | Before key generation, deletion, or audit. | This is the signing analogue of `byo status`. |
 | `byo sign-gen --idx <0..7>` | Generates a signing key in a slot. | Creating a device-held signing identity. | Use when the device should become the private-key holder for that slot. |
 | `byo sign-del --idx <0..7>` | Deletes a signing key slot. | Key retirement, replacement, or cleanup. | Use before reprovisioning a slot with a new signing identity. |
-| `byo sign --idx <0..7> --msg <Hex32>` | Signs a 32-byte message digest. | Challenge-response, detached signatures, signing regression tests. | The CLI expects a digest-sized input, so prepare the message hashing in the host application if needed. |
+| `byo sign --idx <0..7> --msg <Hex32>` | Signs a 32-byte message digest. | Challenge-response, detached signatures, application signature verification. | The CLI expects a digest-sized input, so prepare the message hashing in the host application if needed. |
 | `byo verify --idx <0..7> --msg <Hex32> --sig <Hex64>` | Verifies a signature against the slot’s verification key. | Local proof that sign/verify behavior is correct or that a received signature matches the expected public key. | Good for self-test and controlled validation flows. |
 | `byo get-verify-key --idx <0..7>` | Reads the verification public key for a signing slot. | Registering the public key with an external verifier or backend. | Use when a remote system needs to trust signatures created by `byo sign`. |
 
@@ -215,7 +219,7 @@ values are read from or written to files instead of being printed as hex.
 | `byo mldsa-status` | Reads the signing-slot bitmap shared with classical P-256 keys. | Indices are `0..7`; keep an external record of the algorithm in each occupied slot. |
 | `byo mldsa-gen --idx <0..7>` | Generates an ML-DSA-65 signing seed in the selected slot. | The device reconstructs the expanded key only for operations. |
 | `byo mldsa-del --idx <0..7>` | Deletes the selected signing slot. | The slot namespace is shared with classical signing keys. |
-| `byo mldsa-sign --idx <0..7> (--digest <Hex32>\|--digest-file <FILE>) --out <FILE> [--force]` | Signs exactly 32 digest bytes using pure ML-DSA-65 with an empty context. | Writes a 3,309-byte signature. Hash arbitrary messages on the host first. |
+| `byo mldsa-sign --idx <0..7> (--digest <Hex32> | --digest-file <FILE>) --out <FILE> [--force]` | Signs exactly 32 digest bytes using pure ML-DSA-65 with an empty context. | Writes a 3,309-byte signature. Hash arbitrary messages on the host first. |
 | `byo mldsa-public --idx <0..7> --out <FILE> [--force]` | Exports the ML-DSA-65 public key. | Writes exactly 1,952 bytes. There is no device-side ML-DSA verification command. |
 | `byo mlkem-status` | Reads the AES/shared-key bitmap. | ML-KEM and classical ECDH use the same `0..7` AES slots. |
 | `byo mlkem-encap --idx <0..7> --peer-public <FILE> --out <FILE> [--force]` | Encapsulates to a peer's 1,184-byte ML-KEM-768 public key and stores the resulting secret in the AES slot. | Writes the 1,088-byte ciphertext for the peer to decapsulate. |

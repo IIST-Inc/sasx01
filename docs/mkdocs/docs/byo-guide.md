@@ -61,7 +61,7 @@ Typical purpose:
 
 - host-driven provisioning flows
 - scripted integration tests
-- one-step ECDH slot generation during manufacturing or validation
+- one-step ECDH slot provisioning
 
 ### `byo pair-init`
 
@@ -133,7 +133,7 @@ Use `verify` when you want the device to check whether a signature matches the v
 Typical purpose:
 
 - validation inside the same device context
-- regression testing for sign/verify flows
+- application signature verification
 
 ### `byo get-verify-key`
 

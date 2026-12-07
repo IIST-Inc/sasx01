@@ -23,35 +23,23 @@ Contact IIST Inc. for licensing and commercial use.
 
 # SASX01 CLI Family
 
-This documentation covers the standalone SASX01 CLI deliverables as one product family.
+Use the C or Python CLI to manage API keys, passwords, OTP entries, and BYO cryptographic operations on SASX01 devices.
 
 Current release: `1.0.2`.
 
-Current implementations:
+- **C CLI:** a native executable built with your host compiler.
+- **Python CLI:** Python source with its own dependencies.
 
-- C CLI: native build for environments that need a compiled executable
-- Python CLI: source-based distribution for environments where Python is acceptable
-- Planned WebSerial CLI: browser-based implementation for environments where local serial access happens through WebSerial instead of a terminal
+Choose the implementation you need; each has independent setup instructions.
 
-The main design rule is that the interactive command syntax must be shared across implementations whenever the runtime allows it.
+!!! warning "Public secure channel"
 
-That means:
+    **The public release provides an unsigned secure channel that remains usable. Signed secure channels and customized security functions are paid offerings. Contact the IIST business service team for commercial options.**
 
-- `info`, `secure`, `check-mode`, `change-mode`, `akm ...`, `pm ...`, `otp ...`, and `byo ...` keep the same names
-- subcommand flags such as `--idx`, `--msg`, `--sig`, `--title`, `--name`, `--password`, and `--secret` keep the same names
-- automation through command files uses the same command text and the same placeholders
+## Start here
 
-This site is the common source of truth for:
-
-- what each command does
-- when you should use a command
-- how customers can run a full acceptance pass without typing every command manually
-- where implementations may differ because of packaging or platform limits
-
-Recommended reading order:
-
-- start with [Getting Started](getting-started.md) for first contact with the package
-- read [Command Reference](command-reference.md) for the complete shared command language
-- read [BYO Usage Guide](byo-guide.md) if your workflow involves pairing, local encryption, or signing
-
-See [Firmware Compatibility](firmware-compatibility.md) for the supported firmware generations.
+- [Getting Started](getting-started.md): install and connect to your device.
+- [Command Reference](command-reference.md): commands, options, and examples.
+- [BYO Usage Guide](byo-guide.md): pairing, encryption, and signing.
+- [Firmware Compatibility](firmware-compatibility.md): supported firmware and PQC requirements.
+- [Automation And Test](automation.md): command files and acceptance checks.

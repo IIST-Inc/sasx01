@@ -21,47 +21,24 @@ This software is provided "as is", without warranty of any kind.
 Contact IIST Inc. for licensing and commercial use.
 -->
 
-# Implementation Notes
+# Choosing a CLI
+
+Both implementations provide the same interactive command names and command-file syntax. Choose the runtime that fits your environment.
 
 ## C CLI
 
-Strengths:
+Use the C CLI when you need a native executable or prefer a runtime without Python.
 
-- compiled native executable
-- easy to drop into system scripts after build
-- suitable where Python is not desired
-
-Packaging notes:
-
-- build first with `make host`
-- root launcher stays stable at `sasx01_c_cli`
-- actual host binary is built under `build/current/host/bin`
+- Run `sasx01_c_CLI/build_c_cli.sh`, or `make host` inside the C package.
+- Build with a host compiler and OpenSSL development libraries.
+- Launch with `sasx01_c_cli`; the launcher resolves the binary under `build/current/host/bin`.
 
 ## Python CLI
 
-Strengths:
+Use the Python CLI for Python-based scripts and integrations.
 
-- easier to inspect and extend quickly
-- useful for debugging and rapid protocol iteration
+- Run `sasx01_py_CLI/setup_python_cli.sh` to create its environment and install dependencies.
+- Dependencies are listed in `requirements.txt`.
+- Launch with `sasx01_py_cli`, or run `python cli_cmd.py` with the prepared interpreter.
 
-Packaging notes:
-
-- requires `requirements.txt`
-- does not compile into a native binary by itself
-- root launcher stays stable at `sasx01_py_cli`
-
-## Planned WebSerial CLI
-
-Expected constraint:
-
-- it will not be callable directly from a terminal the way the C and Python launchers are
-
-Expected parity rule:
-
-- the browser UI and command entry model should still use the same command names and subcommand flags wherever WebSerial permits
-
-Examples:
-
-- `change-mode byo`
-- `byo sign --idx 3 --msg ...`
-- `otp add --len 6 --ts 30 -t Example -n alice --secret "..."`
+Each setup operates independently. See [Getting Started](getting-started.md) for connection examples.

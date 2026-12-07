@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block styles %}
+{% for path in config.extra_css %}
+<link rel="stylesheet" href="{{ path|url }}" />
+{% endfor %}
+{% endblock %}
+
+{% block site_name %}
+<a class="docs-brand iist-brand" href="{{ nav.homepage.url|url }}">
+  <img src="{{ 'assets/vendor/iist-web-toolkit/assets/iist-logo.svg'|url }}" alt="IIST" />
+  <span>SASX01 <small>CLI documentation</small></span>
+</a>
+{% endblock %}
+
+{% block search_button %}
+{% if 'search' in config.plugins %}
+<form class="docs-search" action="{{ 'search.html'|url }}" method="get" role="search">
+  <input class="iist-input" type="search" name="q" placeholder="Search docs" aria-label="Search docs" />
+</form>
+{% endif %}
+{% endblock %}
+
+{% block mobile_nav %}
+<button class="docs-menu-toggle iist-button iist-button--secondary iist-button--icon" type="button" aria-controls="docs-navigation" aria-expanded="false" aria-label="Open navigation">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+</button>
+<a href="{{ nav.homepage.url|url }}">SASX01 <span>CLI documentation</span></a>
+{% endblock %}

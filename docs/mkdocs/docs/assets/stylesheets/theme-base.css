@@ -1,0 +1,3 @@
+/* Keep MkDocs structural defaults below WEB_toolkit's component styles. */
+@import url('../../css/theme.css') layer(mkdocs);
+@import url('../../css/theme_extra.css') layer(mkdocs);

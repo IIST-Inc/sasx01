@@ -1,0 +1,9 @@
+IIST Web Toolkit 0.2.0
+Source revision: 37c36646091e54f3954412996d542ed566072bb2
+
+Unmodified component CSS, design tokens and supporting assets from the IIST
+Web Toolkit. License and font license are retained alongside the assets.
+The site loads components.css directly and applies its iist-* component classes
+to navigation, search, tables, buttons, notices and code-panel surfaces.
+Documentation-specific layout rules live in assets/stylesheets/docs.css.
+No toolkit build, package manager or external font service is required.

@@ -30,6 +30,15 @@ docs_dir: docs
 site_dir: site
 theme:
   name: readthedocs
+  custom_dir: overrides
+  highlightjs: false
+  sticky_navigation: false
+extra_css:
+  - assets/stylesheets/theme-base.css
+  - assets/vendor/iist-web-toolkit/css/components.css
+  - assets/stylesheets/docs.css
+extra_javascript:
+  - assets/javascripts/docs.js
 markdown_extensions:
   - admonition
   - tables

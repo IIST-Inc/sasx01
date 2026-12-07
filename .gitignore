@@ -1,0 +1,31 @@
+# Build outputs
+build/
+*.o
+*.a
+*.so
+*.out
+
+# Temp files
+*.log
+*.tmp
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+
+#venv
+.venv/
+__pycache__/
+
+# Local hardware qualification evidence (contains device identifiers)
+.persistence-evidence/
+
+# Generated documentation and test outputs
+dist/
+site/
+.pytest_cache/
+*.pyc

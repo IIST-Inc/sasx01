@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.sh text eol=lf
+Makefile text eol=lf
+sasx01_c_CLI/sasx01_c_cli text eol=lf
+sasx01_py_CLI/sasx01_py_cli text eol=lf
+*.png binary
+*.webp binary
+*.ttf binary

@@ -1,0 +1,48 @@
+# Copyright (c) 2026 IIST Inc. All rights reserved.
+#
+# This software is the proprietary intellectual property of IIST Inc.
+#
+# Access to this source code is granted only to authorized recipients under
+# explicit agreement with IIST Inc.
+#
+# You may:
+# - Use this software internally for evaluation and integration with IIST
+#   products
+#
+# You may NOT:
+# - Copy, distribute, publish, or disclose this software to any third party
+# - Use this software for commercial purposes without a valid commercial
+#   license from IIST Inc.
+# - Modify or adapt this software for the purpose of creating competing
+#   products or services
+# - Use this software with non-IIST hardware or platforms
+#
+# Any unauthorized use is strictly prohibited.
+#
+# This software is provided "as is", without warranty of any kind.
+#
+# Contact IIST Inc. for licensing and commercial use.
+
+site_name: SASX01 CLI Family
+site_description: Shared command contract and usage guide for the SASX01 C, Python, and future WebSerial CLIs
+site_url: ""
+docs_dir: docs
+site_dir: site
+theme:
+  name: readthedocs
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+nav:
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - Behavior Contract: contract.md
+  - Automation And Test: automation.md
+  - Command Reference: command-reference.md
+  - Modes And Lifecycle: modes-and-lifecycle.md
+  - BYO Usage Guide: byo-guide.md
+  - Firmware Compatibility: firmware-compatibility.md
+  - Implementation Notes: implementations.md
+  - Troubleshooting: troubleshooting.md

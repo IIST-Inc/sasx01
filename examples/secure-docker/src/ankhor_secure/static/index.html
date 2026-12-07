@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ankhor — Secure Docker</title>
+  <link rel="stylesheet" href="/static/vendor/iist-web-toolkit/css/tokens.css">
+  <link rel="stylesheet" href="/static/vendor/iist-web-toolkit/css/components.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body class="iist-root iist-ambient">
+  <a class="iist-skip-link" href="#access-form">Skip to sign in</a>
+  <div class="instrument">
+    <header class="iist-appbar"><div class="iist-shell iist-toolbar"><a class="iist-brand" href="/" aria-label="IIST Ankhor demo"><img src="/static/vendor/iist-web-toolkit/assets/iist-logo.svg" alt="IIST"><span>Ankhor / Secure Docker</span></a><nav class="demo-nav" aria-label="Demo navigation"><a href="#workspace">Workspace</a><a href="#security-model">Security model</a></nav><span class="iist-badge edition">LOCAL DEMO</span></div></header>
+    <main>
+      <div class="intro"><div class="hero-copy"><p class="eyebrow">ANKHOR / HARDWARE-BOUND DELIVERY</p><h1>Secure Docker.</h1><p class="lede">Sign in with your password and security key.<br>Run a workload bound to your Ankhor.</p><div class="hero-detail"><span>Encrypted delivery</span><span>Password + FIDO2</span></div></div><figure class="hardware-plate"><img src="/static/assets/usb-security-key.png" alt="IIST USB security key"><figcaption><strong>Ankhor Key1</strong><span>USB CDC · FIDO2</span></figcaption></figure></div>
+      <div id="mode-notice" class="iist-notice notice" role="status">Checking the connected key…</div>
+      <div class="workspace" id="workspace">
+        <section class="iist-surface iist-surface--glass panel account" aria-labelledby="account-title">
+          <div class="panel-top"><span class="eyebrow">ACCESS</span><span id="access-state" class="tag">LOCKED</span></div>
+          <h2 id="account-title">Sign in</h2><p id="account-description">Enter your password, then confirm with your security key.</p>
+          <form id="access-form">
+            <details id="setup-details" hidden><summary>First-time setup</summary><p class="help">Use the setup code supplied by the person running this demo. It is only needed for setup or reset.</p><label for="setup-code">Setup code</label><input class="iist-input" id="setup-code" type="password" autocomplete="off" spellcheck="false"><p class="help">On this computer: <code>.demo/runtime/enrollment-token.txt</code></p></details>
+            <div id="password-fields"><label for="password">Password</label><input class="iist-input" id="password" type="password" autocomplete="current-password" required aria-describedby="password-help"><p id="password-help" class="help">Your Ankhor BYO password. Your browser may separately ask for your security key’s FIDO2 PIN.</p></div>
+            <div id="confirm-fields" hidden><label for="confirm-password">Confirm password</label><input class="iist-input" id="confirm-password" type="password" autocomplete="new-password"><p class="help">Choose 8–32 UTF-8 bytes for a new password. It is verified by your key and is never saved to disk by this app.</p><label class="consent"><input id="setup-consent" type="checkbox"><span>Prepare this demo key. If it has no BYO password, set the password I chose; create a signing key in the selected empty slot if needed. I’ll press and release the key when requested.</span></label></div>
+            <button id="continue" type="submit" class="iist-button primary" disabled>Continue with security key</button>
+          </form>
+          <div id="signed-in" hidden><div class="session-message">Password verified.<br>Security key confirmed.</div><p class="help">Access lasts up to 15 minutes. Keep your Ankhor key connected.</p><button id="logout" class="iist-button iist-button--secondary secondary">Sign out</button></div>
+          <ol class="steps" aria-label="Sign-in steps"><li id="step-password">Password</li><li id="step-fido">Security key</li><li id="step-access">Access</li></ol>
+        </section>
+        <section class="iist-surface iist-surface--elevated panel calculation" aria-labelledby="calculation-title">
+          <div class="panel-top"><span class="eyebrow">PROTECTED WORKLOAD</span><span id="workload-state" class="tag">LOCKED</span></div>
+          <h2 id="calculation-title">Try the calculation</h2><p>A small encrypted workload, unlocked for each request.</p>
+          <form id="compute-form"><label for="value">Input value</label><div class="input-row"><input class="iist-input" id="value" type="number" value="3" step="any" required><button id="compute" type="submit" class="iist-button iist-button--secondary secondary" disabled>Calculate</button></div></form>
+          <div class="iist-readout display"><div class="readout-top"><span class="eyebrow">WORKLOAD OUTPUT</span><span class="readout-glyph" aria-hidden="true">ƒ(x)</span></div><output id="result" for="value">—</output><span id="result-caption">Sign in to run the workload.</span></div>
+          <div class="device-line"><span id="device-dot" class="dot"></span><span id="device-label">Waiting for key status</span><button id="refresh" class="iist-button iist-button--ghost iist-button--small text-button" aria-label="Refresh key status">Refresh</button></div>
+        </section>
+      </div>
+      <p id="status" class="activity" role="status" aria-live="polite">Ready when you are.</p>
+      <details class="iist-disclosure technical" id="security-model"><summary>What this demo protects</summary><p>In hardware mode, Ankhor’s BYO edge encryption wraps the workload’s encryption key; a fresh hardware signature proves possession on each unlock. FIDO2 verifies the person signing in. The password is the key’s BYO PIN, separate from your FIDO2 PIN.</p><p>Encrypted delivery and licensing do not hide running code from the computer’s administrator. This prototype does not provide confidential execution on a hostile host. A hardware setup code comes from the key’s TRNG; it is separate from your chosen password.</p></details>
+    </main>
+    <footer><span>ANKHOR / DELIVERY LAB <span class="version">v0.1</span></span><button id="open-reset" class="iist-button iist-button--ghost iist-button--small text-button" disabled>Reset demo</button></footer>
+  </div>
+  <dialog class="iist-dialog" id="reset-dialog" aria-labelledby="reset-title"><div class="dialog-top"><span class="eyebrow">START AGAIN</span><button id="close-reset" class="iist-button iist-button--ghost iist-button--small text-button" aria-label="Close reset dialog">Close</button></div><h2 id="reset-title">Reset this demo</h2><p>Remove this app’s sign-in enrollment and end its sessions. Your BYO password and keys stored on the USB device stay unchanged.</p><form id="reset-form"><label for="reset-code">Current setup code</label><input class="iist-input" id="reset-code" type="password" autocomplete="off" required><label for="reset-confirmation">Type RESET DEMO to confirm</label><input class="iist-input" id="reset-confirmation" autocomplete="off" required pattern="RESET DEMO"><button id="reset-submit" type="submit" class="iist-button primary">Reset and create new setup code</button></form><div id="reset-success" hidden><p>Reset complete. Save your new setup code now; it is shown only in this dialog.</p><label for="new-code">New setup code · generated by Ankhor</label><textarea class="iist-textarea" id="new-code" readonly rows="2" spellcheck="false"></textarea><button id="save-code" class="iist-button iist-button--secondary secondary">Save setup code</button><p class="help">Use this code to enroll again. The previous setup code no longer works. Keep using your existing BYO password.</p></div><p id="reset-status" role="status"></p></dialog>
+</body></html>

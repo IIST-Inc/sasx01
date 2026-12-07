@@ -1,0 +1,52 @@
+{
+  "package": "@iist/web-toolkit",
+  "source": "@iist/web-toolkit",
+  "version": "0.2.0",
+  "license_note": "IIST assets retain their included proprietary license; Kufam retains OFL.",
+  "files": [
+    {
+      "path": "css/components.css",
+      "sha256": "02a7d715cea15617c3d3849a7f5476980f488fcbb85b363dbe962c307224fc27"
+    },
+    {
+      "path": "css/tokens.css",
+      "sha256": "6f59050d6a8d292075d48d0cd618eb90a9976ff4e642f197ed9989531e30068b"
+    },
+    {
+      "path": "assets/chevron.svg",
+      "sha256": "1d990f9df9fe78a8c95831c7a7e607ab0376c661a5d50ea77d4d9f5660567a58"
+    },
+    {
+      "path": "assets/circuit.svg",
+      "sha256": "b8ef9fffadd0e91c53ca3a5d086740f915d83154f9ecec4a5cdefaf8cf2fe85b"
+    },
+    {
+      "path": "assets/iist-logo.svg",
+      "sha256": "9e9799b17356dd5e0dd13729ffd8394696c000246fdfb497abc30171add4a3ab"
+    },
+    {
+      "path": "assets/kufam-latin-variable.ttf",
+      "sha256": "f17a89b518c833de289598d0662bb9a07d09cc7d75b7079a15f1305f624bbcda"
+    },
+    {
+      "path": "assets/Kufam-OFL.txt",
+      "sha256": "7069e8473b9886c4c73a07432b3a8715fa50bc0382e1ec4061853585a96c5034"
+    },
+    {
+      "path": "assets/status-danger.svg",
+      "sha256": "2e9a91b117190ea0a73c91ea06d4e1e2dcbfc47a23adb9e64a3de2e43223008c"
+    },
+    {
+      "path": "assets/status-info.svg",
+      "sha256": "582ca1169ff3900fbec64e8eb9210a0e4c31b571ce007878344edb7974d7965b"
+    },
+    {
+      "path": "assets/status-success.svg",
+      "sha256": "d8c178f823e3a176eadf361449092546455b0fd411bea8e24c1037ed25c7e294"
+    },
+    {
+      "path": "assets/status-warning.svg",
+      "sha256": "1880734e203eaf6f703a8acfc0ed71dcc1ca82b43b8749457f7b873d56391f3c"
+    }
+  ]
+}

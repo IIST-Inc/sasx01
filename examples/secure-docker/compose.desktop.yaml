@@ -1,0 +1,18 @@
+# Windows: real Ankhor on the host; no simulator service starts in this profile.
+services:
+  agent:
+    profiles: [simulation-only]
+  workload:
+    image: ankhor-runtime:0.1.0
+    depends_on: !reset {}
+    environment:
+      ANKHOR_HARDWARE_URL: http://host.docker.internal:8093
+      ANKHOR_HARDWARE_TOKEN_FILE: /run/secrets/hardware-api-token
+    secrets: [hardware-api-token]
+    networks: [private, ingress]
+  gateway:
+    command: ["ankhor-gateway", "--database", "/state/gateway.sqlite", "--enrollment-token-file", "/run/secrets/enrollment-token", "--upstream", "http://workload:8092", "--host", "0.0.0.0", "--hardware-url", "http://host.docker.internal:8093", "--hardware-token-file", "/run/secrets/hardware-api-token", "--enable-demo-reset"]
+    secrets: [enrollment-token, hardware-api-token]
+secrets:
+  hardware-api-token:
+    file: ./.demo/runtime/hardware-api-token.txt

@@ -1,0 +1,50 @@
+# Lab only. Run ankhor-demo --payload <Linux .so> before starting.
+name: ankhor-secure-docker
+services:
+  agent:
+    image: ankhor-delivery:demo
+    command: ["ankhor-agent", "--simulator", "/runtime/simulator.json", "--allow-simulator", "--bundle", "/release/release.ankhor", "--license", "/runtime/license.json", "--vendor-public-key", "/release/vendor.pub", "--token-file", "/run/secrets/agent-token", "--host", "0.0.0.0"]
+    volumes:
+      - ./.demo/runtime/simulator.json:/runtime/simulator.json:ro
+      - ./.demo/runtime/license.json:/runtime/license.json:ro
+    secrets: [agent-token]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [private]
+  workload:
+    image: ankhor-delivery:demo
+    command: ["uvicorn", "ankhor_secure.workload:app_factory", "--factory", "--host", "0.0.0.0", "--port", "8092", "--no-access-log"]
+    environment:
+      ANKHOR_AGENT_URL: http://agent:8091
+      ANKHOR_AGENT_TOKEN_FILE: /run/secrets/agent-token
+    secrets: [agent-token]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [private]
+    depends_on: [agent]
+  gateway:
+    image: ankhor-runtime:0.1.0
+    command: ["ankhor-gateway", "--database", "/state/gateway.sqlite", "--enrollment-token-file", "/run/secrets/enrollment-token", "--upstream", "http://workload:8092", "--host", "0.0.0.0"]
+    ports: ["127.0.0.1:8080:8080"]
+    # Root inside this container is used only for named-volume ownership in the POC.
+    user: "0:0"
+    volumes: [gateway-state:/state]
+    secrets: [enrollment-token]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [private, ingress]
+    depends_on: [workload]
+networks:
+  ingress: {}
+  private:
+    internal: true
+volumes:
+  gateway-state:
+secrets:
+  agent-token:
+    file: ./.demo/runtime/agent-token.txt
+  enrollment-token:
+    file: ./.demo/runtime/enrollment-token.txt

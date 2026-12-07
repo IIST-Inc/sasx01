@@ -1,0 +1,40 @@
+#!/usr/bin/env sh
+# Copyright (c) 2026 IIST Inc. All rights reserved.
+#
+# This software is the proprietary intellectual property of IIST Inc.
+#
+# Access to this source code is granted only to authorized recipients under
+# explicit agreement with IIST Inc.
+#
+# You may:
+# - Use this software internally for evaluation and integration with IIST
+#   products
+#
+# You may NOT:
+# - Copy, distribute, publish, or disclose this software to any third party
+# - Use this software for commercial purposes without a valid commercial
+#   license from IIST Inc.
+# - Modify or adapt this software for the purpose of creating competing
+#   products or services
+# - Use this software with non-IIST hardware or platforms
+#
+# Any unauthorized use is strictly prohibited.
+#
+# This software is provided "as is", without warranty of any kind.
+#
+# Contact IIST Inc. for licensing and commercial use.
+
+
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+BUILD_ROOT=${SASX01_CLI_BDIR:-"$SCRIPT_DIR/build/current"}
+BIN_PATH="$BUILD_ROOT/host/bin/sasx01_c_cli"
+
+if [ ! -x "$BIN_PATH" ]; then
+    echo "Host CLI binary not found at $BIN_PATH" >&2
+    echo "Build it first with: make host" >&2
+    exit 1
+fi
+
+exec "$BIN_PATH" "$@"

@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+*.pyc
+swsec_qtlike/__pycache__/
+swsec_qtlike/interface/__pycache__/

@@ -1,0 +1,14 @@
+# Linux-only hardware agent replacement. Use with compose.simulator.yaml.
+# Generate a HARDWARE bundle and license, place them at the same delivery/runtime
+# paths, and rebuild ankhor-delivery:demo. A simulator bundle is rejected.
+services:
+  agent:
+    user: "0:0"
+    command: ["ankhor-agent", "--port", "/dev/ankhor", "--slot", "${ANKHOR_SLOT:-0}", "--pin-file", "/run/secrets/byo-pin", "--bundle", "/release/release.ankhor", "--license", "/runtime/license.json", "--vendor-public-key", "/release/vendor.pub", "--token-file", "/run/secrets/agent-token", "--host", "0.0.0.0"]
+    devices: ["${ANKHOR_PORT:-/dev/ttyACM0}:/dev/ankhor"]
+    volumes: !override
+      - ./.demo/runtime/license.json:/runtime/license.json:ro
+    secrets: [agent-token, byo-pin]
+secrets:
+  byo-pin:
+    file: ./.demo/runtime/byo-pin.txt

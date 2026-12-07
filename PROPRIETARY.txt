@@ -1,0 +1,7 @@
+Copyright (c) 2026 IIST Inc. All rights reserved.
+
+This repository contains proprietary and confidential software.
+
+Access is granted only to authorized parties under a separate agreement with IIST Inc.
+
+Unauthorized use, distribution, or disclosure is strictly prohibited.

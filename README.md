@@ -25,6 +25,35 @@ Contact IIST Inc. for licensing and commercial use.
 
 C and Python command-line interfaces for SASX01 devices, with application examples.
 
+## Product overview
+
+<img src="docs/mkdocs/docs/assets/images/ankhor-key1.png" alt="IIST SASE USB KEY 1 (Ankhor Key) with a silver enclosure and USB-A connector" width="480">
+
+The SASX01 C and Python CLIs are compatible with:
+
+- **SASE USB KEY 1**, also referred to as **Ankhor Key** or **Ankhor Key1**
+  (pictured above): a USB security key combining FIDO2 authentication with
+  credential storage and cryptographic operations. The CLIs connect over USB CDC.
+- **SASE embedded security modules:** connect to the host over UART for
+  embedded integration.
+
+For modules for **Raspberry Pi** or **NVIDIA Jetson**, please
+[contact IIST](mailto:service@iist.com.tw) to discuss availability and integration
+requirements. See the [IIST product range](https://www.iist-site.com/en/products/)
+for more information about the hardware.
+
+Use the CLIs to configure and access these device applications:
+
+- **API Key Manager:** store and retrieve API keys.
+- **Password Manager:** store and manage passwords.
+- **OTP:** manage entries and generate time-based one-time passwords (TOTP).
+- **BYO:** provision shared keys, encrypt and decrypt data, store secrets, and sign data.
+
+Available cryptographic features depend on the device firmware; see
+[firmware compatibility](docs/mkdocs/docs/firmware-compatibility.md).
+
+## Repository contents
+
 - `sasx01_c_CLI/`: native C CLI
 - `sasx01_py_CLI/`: Python CLI
 - `examples/`: application examples, including the Secure Docker proof of concept

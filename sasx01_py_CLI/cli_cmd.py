@@ -665,7 +665,7 @@ class SaseShell:
         )
         detail = {
             "list": "pm list  — List entries by last access time (newest first).",
-            "add": 'pm add -t/--title  "<Title>" -n/--name "<Name>" --password/-p "<Password>"  — Password length 1..64.',
+            "add": 'pm add -t/--title  "<Title>" -n/--name "<Name>" --password/-p "<Password>". Password length 1..32 ASCII characters.',
             "get": 'pm get -t/--title  "<Title>" -n/--name "<Name>"  — Show the password.',
             "del": 'pm del -t/--title  "<Title>" -n/--name "<Name>"  — Delete the entry.',
         }

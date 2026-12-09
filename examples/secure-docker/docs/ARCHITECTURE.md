@@ -1,5 +1,7 @@
 # Architecture
 
+This document describes the original development flow using transient wrapping. For the current manufactured image workflow, persistent BYO slots, firmware selected signatures and recovery, see [Licensed demo design](LICENSED-DEMO.md). Follow [Manufacturer setup](MANUFACTURER-SETUP.md) and [Customer setup](CUSTOMER-SETUP.md) for current commands.
+
 ```mermaid
 flowchart LR
   subgraph V[Trusted vendor machine]

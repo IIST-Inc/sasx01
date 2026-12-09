@@ -16,10 +16,10 @@ class Authenticator:
     def __init__(self):
         self.key = ec.generate_private_key(ec.SECP256R1()); self.id = os.urandom(32)
         self.data = AttestedCredentialData.create(b"\0" * 16, self.id, ES256.from_cryptography_key(self.key.public_key()))
-    def response(self, begin, *, kind="authenticate", origin="https://example.test", rp="example.test", uv=True, counter=1, challenge=None, cross_origin=False):
+    def response(self, begin, *, kind="authenticate", origin="https://example.test", rp="example.test", uv=True, up=True, counter=1, challenge=None, cross_origin=False):
         c = challenge or begin["options"]["publicKey"]["challenge"]
         client = json.dumps({"type": "webauthn.create" if kind == "register" else "webauthn.get", "challenge": c, "origin": origin, "crossOrigin": cross_origin}).encode()
-        flags = 1 | (4 if uv else 0) | (64 if kind == "register" else 0)
+        flags = (1 if up else 0) | (4 if uv else 0) | (64 if kind == "register" else 0)
         auth = AuthenticatorData.create(hashlib.sha256(rp.encode()).digest(), flags, counter, self.data if kind == "register" else b"")
         result = {"id": websafe_encode(self.id), "rawId": websafe_encode(self.id), "type": "public-key", "response": {"clientDataJSON": websafe_encode(client)}, "clientExtensionResults": {}}
         if kind == "register":
@@ -37,7 +37,7 @@ def setup(tmp_path):
     g.db.close()
 
 def enroll(g, auth):
-    begin, binding = g.begin("register", "T" * 32)
+    begin, binding = g.begin("register", "T" * 32, require_user_verification=True)
     assert g.complete("register", begin["transaction"], binding, auth.response(begin, kind="register", counter=0)) is None
 
 def test_actual_webauthn_registration_login_and_replay(setup):

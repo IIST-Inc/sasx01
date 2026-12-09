@@ -1,0 +1,33 @@
+# Native Linux Docker Engine. All three services listen only on host loopback.
+name: ankhor-secure-docker
+services:
+  workload:
+    image: ${ANKHOR_CUSTOMER_IMAGE:-ankhor-delivery:licensed}
+    network_mode: host
+    user: "${ANKHOR_UID:?Start with Start-Demo.sh}:${ANKHOR_GID:?Start with Start-Demo.sh}"
+    command: ["uvicorn", "ankhor_secure.workload:app_factory", "--factory", "--host", "127.0.0.1", "--port", "8092", "--no-access-log"]
+    environment:
+      ANKHOR_HARDWARE_URL: http://127.0.0.1:8093
+      ANKHOR_HARDWARE_TOKEN_FILE: /run/secrets/hardware-api-token
+    secrets: [hardware-api-token]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  gateway:
+    image: ${ANKHOR_CUSTOMER_IMAGE:-ankhor-delivery:licensed}
+    network_mode: host
+    user: "${ANKHOR_UID:?Start with Start-Demo.sh}:${ANKHOR_GID:?Start with Start-Demo.sh}"
+    command: ["ankhor-gateway", "--database", "/state/gateway.sqlite", "--enrollment-token-file", "/run/secrets/enrollment-token", "--upstream", "http://127.0.0.1:8092", "--host", "127.0.0.1", "--hardware-url", "http://127.0.0.1:8093", "--hardware-token-file", "/run/secrets/hardware-api-token", "--enable-demo-reset", "--hardware-directory", "/hardware-state"]
+    volumes:
+      - ./.demo/runtime/gateway-linux:/state
+      - ./.demo/runtime/hardware:/hardware-state
+    secrets: [enrollment-token, hardware-api-token]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on: [workload]
+secrets:
+  enrollment-token:
+    file: ./.demo/runtime/enrollment-token.txt
+  hardware-api-token:
+    file: ./.demo/runtime/hardware-api-token.txt

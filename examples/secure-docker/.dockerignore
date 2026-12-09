@@ -1,5 +1,9 @@
 **
 !Dockerfile
+!Dockerfile.manufacturer
+!examples/
+!examples/vendor/
+!examples/vendor/algorithm.c
 !.dockerignore
 !requirements.lock
 !pyproject.toml

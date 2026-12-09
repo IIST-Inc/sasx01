@@ -45,7 +45,7 @@ class WorkloadClient:
 class HardwareWorkloadClient(WorkloadClient):
     def payload(self, ticket=None):
         if not ticket: raise PermissionError("BYO password plus FIDO2 authorization required")
-        with httpx.Client(timeout=15,trust_env=False) as client:
+        with httpx.Client(timeout=130,trust_env=False) as client:
             response=client.post(self.agent_url+"/v1/payload",json={"ticket":ticket},headers={"Authorization":"Bearer "+self.token})
             response.raise_for_status()
             if len(response.content)>MAX_PAYLOAD: raise ValueError("Payload too large")

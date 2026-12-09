@@ -11,7 +11,8 @@ services:
     secrets: [hardware-api-token]
     networks: [private, ingress]
   gateway:
-    command: ["ankhor-gateway", "--database", "/state/gateway.sqlite", "--enrollment-token-file", "/run/secrets/enrollment-token", "--upstream", "http://workload:8092", "--host", "0.0.0.0", "--hardware-url", "http://host.docker.internal:8093", "--hardware-token-file", "/run/secrets/hardware-api-token", "--enable-demo-reset"]
+    command: ["ankhor-gateway", "--database", "/state/gateway.sqlite", "--enrollment-token-file", "/run/secrets/enrollment-token", "--upstream", "http://workload:8092", "--host", "0.0.0.0", "--hardware-url", "http://host.docker.internal:8093", "--hardware-token-file", "/run/secrets/hardware-api-token", "--enable-demo-reset", "--hardware-directory", "/hardware-state"]
+    volumes: [./.demo/runtime/hardware:/hardware-state]
     secrets: [enrollment-token, hardware-api-token]
 secrets:
   hardware-api-token:

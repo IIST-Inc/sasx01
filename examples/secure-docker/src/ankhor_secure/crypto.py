@@ -2,7 +2,7 @@
 import base64
 import hashlib
 import json
-from cryptography.hazmat.primitives.asymmetric import ed25519, ec, utils
+from cryptography.hazmat.primitives.asymmetric import ed25519, ec, utils, mldsa
 from cryptography.hazmat.primitives import hashes
 
 
@@ -23,13 +23,23 @@ def digest(data):
 
 
 def sign_record(body, key):
+    if isinstance(key, mldsa.MLDSA65PrivateKey):
+        body = {**body, "signature_algorithm": "ML-DSA-65"}
     return {"body": body, "signature": b64(key.sign(canonical(body)))}
 
 
 def verify_record(record, public_key, kind):
     if set(record) != {"body", "signature"}:
         raise ValueError("Invalid signed record")
-    ed25519.Ed25519PublicKey.from_public_bytes(public_key).verify(unb64(record["signature"]), canonical(record["body"]))
+    if len(public_key) == 1952:
+        if record['body'].get('signature_algorithm') != 'ML-DSA-65':
+            raise ValueError('Signature profile mismatch')
+        verifier = mldsa.MLDSA65PublicKey.from_public_bytes(public_key)
+    else:
+        if record['body'].get('signature_algorithm', 'Ed25519') != 'Ed25519':
+            raise ValueError('Signature profile mismatch')
+        verifier = ed25519.Ed25519PublicKey.from_public_bytes(public_key)
+    verifier.verify(unb64(record["signature"]), canonical(record["body"]))
     if record["body"].get("kind") != kind or record["body"].get("schema") != 1:
         raise ValueError("Unsupported record type/version")
     return record["body"]
@@ -46,7 +56,13 @@ def sign_digest(key, message):
     return r.to_bytes(32, "big") + s.to_bytes(32, "big")
 
 
-def verify_digest(public_key, message, signature):
+def verify_digest(public_key, message, signature, algorithm='P-256'):
+    if algorithm == 'ML-DSA-65':
+        if len(public_key) != 1952 or len(signature) != 3309 or len(message) != 32:
+            raise ValueError('Invalid ML DSA proof size')
+        mldsa.MLDSA65PublicKey.from_public_bytes(public_key).verify(signature, message, context=b'')
+        return
+    if algorithm != 'P-256': raise ValueError('Unknown signature algorithm')
     if len(public_key) != 64 or len(message) != 32 or len(signature) != 64:
         raise ValueError("Invalid P-256 proof size")
     key = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), b"\x04" + public_key)

@@ -6,14 +6,23 @@ from .crypto import canonical, b64, digest, sign_record, verify_record
 MAX_PAYLOAD = 16 * 1024 * 1024
 
 
-def build(payload, device, vendor_key, *, release, deployment):
+def build(payload, device, vendor_key, *, release, deployment, image_uid=None, mac=None):
     if not 0 < len(payload) <= MAX_PAYLOAD or not release or not deployment:
         raise ValueError("Payload, release and deployment are required; payload limit is 16 MiB")
     key, iv, nonce = os.urandom(32), os.urandom(16), os.urandom(12)
     metadata = {"schema": 1, "release": release, "deployment": deployment,
                 "device_public_key": b64(device.public_key()), "simulated": device.simulated,
-                "payload_algorithm": "AES-256-GCM", "wrap_algorithm": "SIM-CBC-v1" if device.simulated else "ANKHOR-EDGE-v1",
+                "payload_algorithm": "AES-256-GCM", "wrap_algorithm": "SIM-CBC-v1" if device.simulated else getattr(device, 'wrap_algorithm', 'ANKHOR-EDGE-v1'),
                 "wrap_iv": b64(iv), "wrapped_key": b64(device.wrap(key, iv)), "nonce": b64(nonce)}
+    if hasattr(device, "slot"):
+        metadata["signing_slot"] = device.slot
+    if hasattr(device, 'wrap_slot'): metadata['wrapping_slot'] = device.wrap_slot
+    if hasattr(device, 'algorithm'): metadata['device_algorithm'] = device.algorithm
+    if hasattr(device, 'info'): metadata['device_uid'] = device.info['uid']
+    if image_uid is not None: metadata['image_uid'] = image_uid
+    if mac is not None:
+        from .host_binding import normalize_mac
+        metadata['host_mac'] = normalize_mac(mac)
     ciphertext = AESGCM(key).encrypt(nonce, payload, canonical(metadata))
     body = {"kind": "ankhor-release", "schema": 1, "metadata": metadata,
             "ciphertext_sha256": digest(ciphertext).hex()}

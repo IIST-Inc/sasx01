@@ -1,5 +1,5 @@
 import pytest
-from ankhor_secure.serial_device import encode_frame, decode_frame, AnkhorDevice, parse_info, Transport, ACK
+from ankhor_secure.serial_device import encode_frame, decode_frame, AnkhorDevice, parse_info, Transport, ACK, ctr
 
 def test_info_request_matches_published_wire_vector():
     assert encode_frame(b"\x00").hex() == "0000ff02fed4002c00"
@@ -49,3 +49,36 @@ def test_transport_checks_command_and_closes_on_error(monkeypatch):
     transport = Transport("fake")
     with pytest.raises(PermissionError): transport.rpc(0x38, b"X" * 32, length=32)
     assert transport.io.closed
+
+
+@pytest.mark.parametrize('encrypted', [False, True])
+@pytest.mark.parametrize('explicit', [False, True])
+def test_pqc_fragmented_reply(encrypted, explicit, monkeypatch):
+    key = b'K'*32 if encrypted else None
+    expected = bytes(i % 251 for i in range(3309))
+    logical = b'\x61\x00' + expected
+    first_length = 253 if explicit else 254
+    first = logical[:first_length]
+    remaining = logical[first_length:]
+    parts = [remaining[i:i+253] for i in range(0, len(remaining), 253)]
+    if explicit: first = bytes([0xe1, len(parts)]) + first[1:]
+    wire = ACK + encode_frame(first, key, tfi=0xD5)
+    for index, part in enumerate(parts):
+        if key:
+            iv = bytes([index])*16
+            payload = bytes([index]) + ctr(key, iv, part)
+            body = b'\xd7' + payload
+            size = len(body)
+            frame = b'\x00\x00\xff' + bytes([size, -size & 255]) + body + bytes([-sum(body)&255]) + iv + bytes([-sum(iv)&255]) + b'\x00'
+        else: frame = encode_frame(bytes([index]) + part, tfi=0xD7)
+        wire += frame
+    class Channel:
+        def __init__(self, *a, **kw): self.data = bytearray(wire)
+        def reset_input_buffer(self): pass
+        def write(self, data): return len(data)
+        def read(self, count):
+            result = bytes(self.data[:count]); del self.data[:count]; return result
+        def close(self): pass
+    monkeypatch.setattr('ankhor_secure.serial_device.serial.Serial', Channel)
+    transport = Transport('fake'); transport.key = key
+    assert transport.rpc(0x61, bytes(33), length=3309) == expected

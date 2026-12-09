@@ -30,7 +30,7 @@ html { scroll-behavior: smooth; }
 .tag { font: 500 .6875rem/1.5 ui-monospace,Consolas,monospace; letter-spacing: .06em; color: var(--iist-muted); background: var(--iist-soft); padding: 4px 9px; border: 1px solid var(--iist-control-border); border-radius: 5px; }
 .tag.active { color: var(--iist-success); background: var(--iist-success-soft); border-color: var(--iist-success); }
 label { display: block; font-size: .875rem; font-weight: 600; margin: 16px 0 8px; }
-.help { color: var(--iist-muted); font-size: .8125rem; line-height: 1.7; margin: 10px 0 18px; }
+.help { color: var(--iist-muted); font-size: .8125rem; line-height: 1.7; margin: 12px 0 18px; }
 code { font-size: .75rem; overflow-wrap: anywhere; }
 .primary { width: 100%; margin-top: 16px; }
 .input-row { display: flex; align-items: stretch; gap: 10px; }
@@ -61,6 +61,11 @@ code { font-size: .75rem; overflow-wrap: anywhere; }
 .technical p { max-width: 960px; color: var(--iist-muted); margin-top: 14px; }
 .instrument > footer { display: flex; justify-content: space-between; align-items: center; gap: 20px; border-top: 1px solid var(--iist-line-strong); padding-block: 18px; font-size: .75rem; color: var(--iist-muted); }
 .version { color: var(--iist-green-deep); margin-left: 12px; }
+.license-details { display: grid; gap: 8px; margin-block: 20px; }
+.license-details dt { font-weight: 600; }
+.license-details dd { margin: 0 0 12px; overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: .8125rem; }
+#license-panel { margin-bottom: 24px; }
+#recovery-output { overflow-wrap: anywhere; margin-top: 20px; }
 .dialog-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
 #reset-dialog > p { font-size: .875rem; color: var(--iist-muted); }
 #reset-title { margin: 0 0 18px; }

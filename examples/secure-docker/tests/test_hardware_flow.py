@@ -7,6 +7,8 @@ from fastapi.testclient import TestClient
 from ankhor_secure.gateway import Gateway, create_app
 from ankhor_secure.hardware import HardwareController, RemoteHardware, create_hardware_app
 from ankhor_secure.serial_device import DeviceRejected
+from ankhor_secure.errors import HardwareError
+from ankhor_secure.demo_state import DemoState
 from test_gateway import Authenticator
 
 
@@ -36,7 +38,7 @@ def flow(tmp_path):
 
 def enroll(g, auth):
     password = g.password('chosen password')
-    begin, binding = g.begin('register', 'T'*32, password)
+    begin, binding = g.begin('register', 'T'*32, password, require_user_verification=True)
     g.complete('register', begin['transaction'], binding, auth.response(begin, kind='register', counter=0))
 
 
@@ -66,31 +68,68 @@ def test_invalid_fido_never_confirms_hardware(flow):
     assert not g.sessions and not hardware.confirmed
 
 
-def test_reset_rotates_setup_code_preserves_password_and_survives_restart(flow, tmp_path):
+def test_reset_preserves_original_code_and_survives_restart(flow, tmp_path):
     g, hardware, auth = flow; enroll(g, auth)
+    old_connection = g.db
+    with g.db:
+        g.db.execute("CREATE TABLE stale_demo_data (value TEXT)")
+        g.db.execute("INSERT INTO stale_demo_data VALUES ('old demo')")
+        g.db.execute("INSERT INTO settings VALUES ('obsolete_setting', 'old value')")
     g.sessions['existing'] = time.monotonic()+900
     g.session_hardware['existing'] = 'internal-hardware-ticket'
-    assert g.reset_demo('T'*32, 'RESET DEMO') == hardware.new_code
-    assert hardware.revoked and g.credential() is None
+    g.reset_demo('T'*32, 'RESET DEMO')
+    assert not hardware.revoked and g.credential() is None
     assert not (g.sessions or g.pending or g.passwords or g.session_hardware)
-    assert not g.valid_token('T'*32) and g.valid_token(hardware.new_code)
+    assert g.valid_token('T'*32) and not g.valid_token(hardware.new_code)
+    assert g.db is not old_connection
+    assert {row[0] for row in g.db.execute("SELECT name FROM sqlite_master WHERE type='table'")} == {'credential', 'settings'}
+    assert g.db.execute('SELECT name FROM settings').fetchall() == [('enrollment_hash',)]
+    assert not list(tmp_path.glob('.gateway-reset-*'))
     reopened = Gateway(tmp_path/'g.sqlite', rp_id='example.test', origin='https://example.test', enrollment_token='T'*32, upstream='http://workload')
-    assert not reopened.valid_token('T'*32) and reopened.valid_token(hardware.new_code)
+    assert reopened.valid_token('T'*32) and not reopened.valid_token(hardware.new_code)
     reopened.db.close()
     assert g.password('chosen password')
 
 
-@pytest.mark.parametrize('reason', ['wrong-code','wrong-confirmation','offline','disabled','repeated-code'])
+@pytest.mark.parametrize('stage', ['create', 'replace'])
+def test_database_reset_failure_keeps_original_usable(flow, tmp_path, monkeypatch, stage):
+    g, hardware, auth = flow; enroll(g, auth)
+    def failed(*args, **kwargs):
+        raise OSError('Database replacement failed')
+    if stage == 'create': monkeypatch.setattr(g, '_open_database', failed)
+    else: monkeypatch.setattr('ankhor_secure.gateway.Path.replace', failed)
+    with pytest.raises(OSError): g.reset_demo('T'*32, 'RESET DEMO')
+    assert g.credential() and g.valid_token('T'*32)
+    assert not list(tmp_path.glob('.gateway-reset-*'))
+
+
+def test_reset_endpoint_recreates_database_and_clears_browser_cookies(flow):
+    g, hardware, auth = flow; enroll(g, auth)
+    g.sessions['existing'] = time.monotonic()+900
+    g.pending['pending'] = {'expires': time.monotonic()+120}
+    g.passwords['password'] = {'expires': time.monotonic()+120}
+    g.session_hardware['existing'] = 'ticket'
+    client = TestClient(create_app(g), base_url=g.origin)
+    response = client.post('/demo/reset', json={
+        'enrollment_token': 'T'*32, 'confirmation': 'RESET DEMO',
+    }, headers={'Origin': g.origin})
+    assert response.status_code == 200
+    assert response.json()['setup_code_unchanged'] is True
+    assert 'token' not in response.json()
+    assert response.json()['byo_pin_changed'] is False
+    for name in ['ankhor_session', 'ankhor_password', 'ankhor_challenge']:
+        assert any(name in value and 'Max-Age=0' in value for value in response.headers.get_list('set-cookie'))
+    assert not g.credential() and not (g.sessions or g.pending or g.passwords or g.session_hardware)
+    assert g.valid_token('T'*32) and hardware.password_attempts == 1
+
+
+@pytest.mark.parametrize('reason', ['wrong-code','wrong-confirmation','disabled'])
 def test_failed_reset_preserves_enrollment(flow, reason):
     g, hardware, auth = flow; enroll(g, auth)
     token, confirmation = 'T'*32, 'RESET DEMO'
     if reason == 'wrong-code': token = 'incorrect'
     if reason == 'wrong-confirmation': confirmation = 'yes'
     if reason == 'disabled': g.enable_demo_reset = False
-    if reason == 'repeated-code': hardware.new_code = 'T'*32
-    if reason == 'offline':
-        def offline(): raise ConnectionError('USB disconnected')
-        hardware.trng_token = offline
     with pytest.raises(Exception): g.reset_demo(token, confirmation)
     assert g.credential() and g.valid_token('T'*32) and not hardware.revoked
 
@@ -108,16 +147,71 @@ def test_password_endpoint_origin_and_cookie_and_truthful_status(flow):
     assert status['mode'] == 'hardware' and not status['authenticated']
 
 
+@pytest.mark.parametrize('token', ['wrong-code', '', None, 123, ['T'*32]])
+def test_setup_rejects_invalid_code_before_contacting_key(flow, monkeypatch, token):
+    g, hardware, _ = flow
+    calls = []
+    monkeypatch.setattr(hardware, 'prepare', lambda *args: calls.append(args))
+    client = TestClient(create_app(g), base_url=g.origin)
+    response = client.post('/demo/setup', json={
+        'enrollment_token': token, 'pin': 'chosen password',
+        'confirm_pin': 'chosen password', 'initialize': True,
+    }, headers={'Origin': g.origin})
+    assert response.status_code == 403
+    assert 'Setup code rejected' in response.json()['detail']
+    assert 'Your password was not checked' in response.json()['detail']
+    assert not calls and hardware.password_attempts == 0
+
+
+def test_setup_accepts_only_current_code_after_reset(flow, monkeypatch):
+    g, hardware, _ = flow
+    g.reset_demo('T'*32, 'RESET DEMO')
+    current_code = 'T'*32
+    calls = []
+    def prepare(*args):
+        calls.append(args)
+        return {'ready': True}
+    monkeypatch.setattr(hardware, 'prepare', prepare)
+    client = TestClient(create_app(g), base_url=g.origin)
+    body = {'enrollment_token': 'invalid', 'pin': 'chosen password',
+            'confirm_pin': 'chosen password', 'initialize': True}
+    assert client.post('/demo/setup', json=body, headers={'Origin': g.origin}).status_code == 403
+    assert not calls
+    body['enrollment_token'] = current_code
+    response = client.post('/demo/setup', json=body, headers={'Origin': g.origin})
+    assert response.status_code == 200 and response.json()['ready']
+    assert calls == [('chosen password', 'chosen password', True)]
+
+
+def test_setup_requires_consent_and_does_not_retry_hardware_failure(flow, monkeypatch):
+    g, hardware, _ = flow
+    calls = []
+    def prepare(*args):
+        calls.append(args)
+        raise PermissionError('private device diagnostics')
+    monkeypatch.setattr(hardware, 'prepare', prepare)
+    client = TestClient(create_app(g), base_url=g.origin)
+    body = {'enrollment_token': 'T'*32, 'pin': 'chosen password',
+            'confirm_pin': 'chosen password', 'initialize': False}
+    response = client.post('/demo/setup', json=body, headers={'Origin': g.origin})
+    assert response.status_code == 400 and not calls
+    body['initialize'] = True
+    response = client.post('/demo/setup', json=body, headers={'Origin': g.origin})
+    assert response.status_code == 503 and len(calls) == 1
+    assert 'Setup did not complete' in response.json()['detail']
+    assert 'private device diagnostics' not in response.text
+
+
 def test_no_unlock_before_mfa_and_confirmation_cannot_extend_forever(tmp_path, monkeypatch):
     controller = HardwareController('fake', tmp_path, 'unused', 'unused')
     controller.tickets['ticket'] = {'expires':time.monotonic()+120, 'confirmed':False, 'password':bytearray(b'chosen password')}
     monkeypatch.setattr(controller, '_activate', lambda pin: None)
-    monkeypatch.setattr(controller, '_agent', lambda device: SimpleNamespace(unlock=lambda: b'payload'))
+    monkeypatch.setattr(controller, '_agent', lambda device: SimpleNamespace(check_presence=lambda **kw: {'verified':True}))
     with pytest.raises(PermissionError): controller.unlock('ticket')
     controller.confirm('ticket')
     with pytest.raises(PermissionError): controller.confirm('ticket')
     monkeypatch.setattr(controller, 'connection', lambda: None)
-    monkeypatch.setattr(controller, '_agent', lambda device: SimpleNamespace(unlock=lambda: b'payload'))
+    monkeypatch.setattr(controller, '_agent', lambda device: SimpleNamespace(unlock=lambda **kw: b'payload'))
     assert controller.unlock('ticket') == b'payload'
     controller.tickets['ticket']['expires'] = 0
     with pytest.raises(PermissionError): controller.unlock('ticket')
@@ -135,7 +229,7 @@ def test_byo_is_released_for_fido_and_restored_only_after_confirmation(tmp_path,
     c = HardwareController('fake', tmp_path, 'unused', 'unused')
     calls = []
     monkeypatch.setattr(c, '_activate', lambda pin: calls.append(('activate',pin)))
-    monkeypatch.setattr(c, '_agent', lambda device: SimpleNamespace(unlock=lambda: calls.append('verify')))
+    monkeypatch.setattr(c, '_agent', lambda device: SimpleNamespace(check_presence=lambda **kw: calls.append('verify')))
     monkeypatch.setattr(c, 'connection', lambda: SimpleNamespace(rpc=lambda cmd,**kw: calls.append(cmd)))
     ticket = c.authenticate('chosen password')['ticket']
     assert calls == [('activate','chosen password'),0x15]
@@ -162,8 +256,9 @@ def test_real_controller_defers_all_payload_access_until_verified_fido(flow, tmp
     monkeypatch.setattr(c, '_activate', lambda pin: operations.append('password'))
     monkeypatch.setattr(c, 'connection', lambda: SimpleNamespace(rpc=lambda cmd, **kw: operations.append(cmd)))
     def agent(device):
-        operations.append('payload_access')
-        return SimpleNamespace(unlock=lambda: operations.append('decrypt'))
+        operations.append('load_release')
+        return SimpleNamespace(check_presence=lambda **kw: operations.append('proof'),
+                               unlock=lambda **kw: operations.append('decrypt'))
     monkeypatch.setattr(c, '_agent', agent)
     enroll(g, auth)
     assert operations == ['password', 0x15]  # Enrollment must not decrypt either.
@@ -181,7 +276,9 @@ def test_real_controller_defers_all_payload_access_until_verified_fido(flow, tmp
         if outcome == 'success':
             session = g.complete('authenticate', begin['transaction'], binding, response)
             assert g.authenticated(session)
-            assert operations == ['password', 0x15, 'password', 0x15, 'password', 'payload_access', 'decrypt']
+            assert operations == ['password', 0x15, 'password', 0x15, 'password', 'load_release', 'proof']
+            c.unlock(ticket)
+            assert operations[-2:] == ['load_release', 'decrypt']
             assert 'password' not in c.tickets[ticket]
             return
         with pytest.raises(Exception):
@@ -244,7 +341,7 @@ def test_final_password_attempt_is_not_spent(tmp_path, monkeypatch):
             return 0, b'\x01'
     c = HardwareController('fake', tmp_path, 'unused', 'unused')
     monkeypatch.setattr(c, '_select_secure_byo', lambda: Transport())
-    with pytest.raises(PermissionError): c._activate('guessed password')
+    with pytest.raises(HardwareError, match='Too few'): c._activate('guessed password')
     assert calls == [0x10]
 
 
@@ -263,9 +360,9 @@ def test_trng_uses_cdc_and_never_falls_back(tmp_path):
 
 def test_setup_validates_before_device_access(tmp_path):
     c = HardwareController('must-not-open', tmp_path, 'missing-payload', 'missing-vendor')
-    with pytest.raises(ValueError): c.prepare('password-one','password-two',True)
+    with pytest.raises(HardwareError): c.prepare('password-one','password-two',True)
     (tmp_path/'hardware.ankhor').write_bytes(b'existing')
-    with pytest.raises(ValueError): c.prepare('password-one','password-one',True)
+    with pytest.raises(HardwareError, match='local service logs'): c.prepare('password-one','password-one',True)
     assert c.transport is None
 
 

@@ -1,12 +1,12 @@
 {
   "package": "@iist/web-toolkit",
   "source": "@iist/web-toolkit",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "license_note": "IIST assets retain their included proprietary license; Kufam retains OFL.",
   "files": [
     {
       "path": "css/components.css",
-      "sha256": "02a7d715cea15617c3d3849a7f5476980f488fcbb85b363dbe962c307224fc27"
+      "sha256": "66b66a22acd82713fb40cd26cb70bac5ea5273410078c4ec35f8af9a5c4ceafb"
     },
     {
       "path": "css/tokens.css",

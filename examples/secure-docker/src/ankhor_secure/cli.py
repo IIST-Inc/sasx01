@@ -54,6 +54,16 @@ def builder_main():
     sub = parser.add_subparsers(dest="command", required=True)
     init = sub.add_parser("init-vendor")
     init.add_argument("--directory", type=Path, required=True)
+    init.add_argument("--demo", action="store_true", help="Generate a local test issuer with a production warning")
+    customer = sub.add_parser('demo-release', help='Manufacturer step. Bind a customer release to the connected key')
+    customer.add_argument('--port', required=True)
+    customer.add_argument('--slot', type=int, default=0)
+    customer.add_argument('--payload', type=Path, required=True)
+    customer.add_argument('--vendor-directory', type=Path, required=True)
+    customer.add_argument('--output', type=Path, required=True)
+    customer.add_argument('--release', default='licensed-demo-0.1')
+    customer.add_argument('--deployment', required=True)
+    customer.add_argument('--hours', type=int, default=24)
     sim = sub.add_parser("init-simulator")
     sim.add_argument("--file", type=Path, required=True)
     provision = sub.add_parser("provision-signing-slot", help="Create ONE unused signing slot on an already PIN-provisioned key")
@@ -72,7 +82,29 @@ def builder_main():
     lic.add_argument("--output", type=Path, required=True)
     lic.add_argument("--hours", type=int, default=24)
     args = parser.parse_args()
-    if args.command == "init-vendor":
+    if args.command == 'demo-release':
+        from .manufacturer import DEMO_WARNING, demo_issuer, customer_release
+        print(DEMO_WARNING)
+        if args.output.exists(): parser.error('Use a new output directory for each release')
+        if args.hours <= 0 or args.payload.stat().st_size > 16 * 1024 * 1024:
+            parser.error('Use positive license hours and a payload no larger than 16 MiB')
+        issuer = demo_issuer(args.vendor_directory)
+        print('The selected empty signing slot will be provisioned. An occupied slot will be preserved.')
+        device = AnkhorDevice.connect(args.port, getpass.getpass('Existing BYO PIN (one attempt, no default): ').encode(),
+                                      args.slot, create_if_missing=True)
+        try:
+            report = customer_release(args.payload.read_bytes(), device, issuer, args.output,
+                                      release=args.release, deployment=args.deployment, hours=args.hours)
+            print(json.dumps(report, indent=2))
+            print('Customer delivery context:', args.output)
+        finally:
+            device.close()
+    elif args.command == "init-vendor" and args.demo:
+        from .manufacturer import DEMO_WARNING, demo_issuer
+        demo_issuer(args.directory)
+        print(DEMO_WARNING)
+        print('Local demo issuer ready. Never distribute vendor.key.')
+    elif args.command == "init-vendor":
         args.directory.mkdir(parents=True, exist_ok=False)
         key = ed25519.Ed25519PrivateKey.generate()
         write_new(args.directory / "vendor.key", key.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()))
@@ -139,10 +171,11 @@ def gateway_main():
     p.add_argument("--hardware-url")
     p.add_argument("--hardware-token-file")
     p.add_argument("--enable-demo-reset", action="store_true")
+    p.add_argument("--hardware-directory")
     args = p.parse_args()
     from .hardware import RemoteHardware
     hardware=RemoteHardware(args.hardware_url,Path(args.hardware_token_file).read_text().strip()) if args.hardware_url else None
-    gateway = Gateway(args.database, rp_id=args.rp_id, origin=args.origin, enrollment_token=Path(args.enrollment_token_file).read_text().strip(), upstream=args.upstream,hardware=hardware,enable_demo_reset=args.enable_demo_reset)
+    gateway = Gateway(args.database, rp_id=args.rp_id, origin=args.origin, enrollment_token=Path(args.enrollment_token_file).read_text().strip(), upstream=args.upstream,hardware=hardware,enable_demo_reset=args.enable_demo_reset,hardware_directory=args.hardware_directory)
     try:
         uvicorn.run(create_app(gateway), host=args.host, port=args.listen_port, access_log=False)
     finally:
@@ -165,7 +198,7 @@ def inspect_main():
 
 
 def cdc_main():
-    from .hardware import HardwareController, RemoteHardware, create_hardware_app
+    from .hardware import HardwareController, LicensedHardwareController, RemoteHardware, create_hardware_app
     import uvicorn
     p=argparse.ArgumentParser(description="Ankhor key1 USB CDC CLI; TRNG is command 0x01 with no software fallback")
     sub=p.add_subparsers(dest="command",required=True)
@@ -177,8 +210,9 @@ def cdc_main():
     serve=sub.add_parser("serve")
     serve.add_argument("--port",required=True)
     serve.add_argument("--directory",required=True)
-    serve.add_argument("--payload",required=True)
-    serve.add_argument("--vendor-key",required=True)
+    serve.add_argument("--payload")
+    serve.add_argument("--vendor-key")
+    serve.add_argument('--release-directory', help='Customer mode. Load a manufacturer release with only its public key')
     serve.add_argument("--slot",type=int,default=0)
     serve.add_argument("--access-token-file",required=True)
     serve.add_argument("--host",default="127.0.0.1")
@@ -195,6 +229,11 @@ def cdc_main():
         write_new(args.output,token.encode())
         print("Saved a 256-bit Ankhor USB CDC TRNG enrollment token (43 URL-safe characters).")
     else:
-        controller=HardwareController(args.port,args.directory,args.payload,args.vendor_key,args.slot)
+        if args.release_directory:
+            if args.payload or args.vendor_key: p.error('Customer mode does not accept plaintext or private issuer keys')
+            controller=LicensedHardwareController(args.port,args.directory,args.release_directory)
+        else:
+            if not args.payload or not args.vendor_key: p.error('Use --release-directory for the customer demo')
+            controller=HardwareController(args.port,args.directory,args.payload,args.vendor_key,args.slot)
         try: uvicorn.run(create_hardware_app(controller,Path(args.access_token_file).read_text().strip()),host=args.host,port=args.listen_port,access_log=False)
         finally: controller.close()

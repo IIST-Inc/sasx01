@@ -1,0 +1,9 @@
+FROM gcc:14 AS compile
+WORKDIR /manufacturer
+COPY examples/vendor/algorithm.c .
+RUN gcc -O2 -fPIC -shared -Wl,-z,relro,-z,now -o /libworkload.so algorithm.c
+FROM ankhor-runtime:0.1.0
+COPY --from=compile /libworkload.so /manufacturer/libworkload.so
+COPY examples/vendor/algorithm.c /manufacturer/algorithm.c
+ENTRYPOINT ["python", "-m", "ankhor_secure.manufacturing_cli"]
+CMD ["--help"]

@@ -1,0 +1,37 @@
+# Demo only. The image already contains its signed license and encrypted release.
+name: ankhor-secure-docker
+services:
+  workload:
+    image: ${ANKHOR_CUSTOMER_IMAGE:-ankhor-delivery:licensed}
+    command: ["uvicorn", "ankhor_secure.workload:app_factory", "--factory", "--host", "0.0.0.0", "--port", "8092", "--no-access-log"]
+    environment:
+      ANKHOR_HARDWARE_URL: http://host.docker.internal:8093
+      ANKHOR_HARDWARE_TOKEN_FILE: /run/secrets/hardware-api-token
+    secrets: [hardware-api-token]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [private, ingress]
+  gateway:
+    image: ${ANKHOR_CUSTOMER_IMAGE:-ankhor-delivery:licensed}
+    command: ["ankhor-gateway", "--database", "/state/gateway.sqlite", "--enrollment-token-file", "/run/secrets/enrollment-token", "--upstream", "http://workload:8092", "--host", "0.0.0.0", "--hardware-url", "http://host.docker.internal:8093", "--hardware-token-file", "/run/secrets/hardware-api-token", "--enable-demo-reset", "--hardware-directory", "/hardware-state"]
+    ports: ["127.0.0.1:8080:8080"]
+    user: "0:0"
+    volumes: [gateway-state:/state, ./.demo/runtime/hardware:/hardware-state]
+    secrets: [enrollment-token, hardware-api-token]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [private, ingress]
+    depends_on: [workload]
+networks:
+  ingress: {}
+  private:
+    internal: true
+volumes:
+  gateway-state:
+secrets:
+  enrollment-token:
+    file: ./.demo/runtime/enrollment-token.txt
+  hardware-api-token:
+    file: ./.demo/runtime/hardware-api-token.txt

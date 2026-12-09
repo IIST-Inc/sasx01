@@ -1,6 +1,6 @@
 """Minimal original adapter for the inspected Ankhor key1 CDC protocol.
 
-Only single-frame commands needed for this POC are supported. Legacy ECDH/CTR
+Requests fit one frame. Large PQC replies use checked continuation frames. Legacy ECDH/CTR
 transport has no authenticated transcript or MAC and is NOT a hostile-host boundary.
 Never retries activation or automatically resets, provisions or erases a device.
 """
@@ -38,7 +38,7 @@ def encode_frame(payload, session_key=None, *, tfi=0xD4, iv=None):
     return b"\x00\x00\xff" + bytes([size, -size & 255]) + body + bytes([-sum(body) & 255]) + trailer + b"\x00"
 
 
-def decode_frame(frame, session_key=None):
+def decode_frame(frame, session_key=None, *, sequence=False):
     if len(frame) < 9 or frame[:3] != b"\x00\x00\xff":
         raise ValueError("Bad frame header")
     size, lcs, tfi = frame[3:6]
@@ -48,14 +48,14 @@ def decode_frame(frame, session_key=None):
     end = 5 + size
     if frame[-1] != 0 or sum(frame[5:end+1]) & 255:
         raise ValueError("Bad frame checksum")
-    if tfi != 0xD5:
+    if tfi != (0xD7 if sequence else 0xD5):
         raise ValueError("Device error or unsupported fragmented response")
     payload = frame[6:end]
     if encrypted:
         iv = frame[end+1:end+17]
         if sum(frame[end+1:end+18]) & 255:
             raise ValueError("Bad IV checksum")
-        payload = ctr(session_key, iv, payload)
+        payload = payload[:1] + ctr(session_key, iv, payload[1:]) if sequence else ctr(session_key, iv, payload)
     return payload
 
 
@@ -80,7 +80,7 @@ class Transport:
                 packet = encode_frame(bytes([command]) + data, self.key)
                 if self.io.write(packet) != len(packet):
                     raise IOError("Short serial write")
-                deadline = time.monotonic() + self.timeout
+                deadline = time.monotonic() + (120 if command in (0x61, 0x62, 0x65) else self.timeout)
                 if self._read(6, deadline) != ACK:
                     raise IOError("Expected Ankhor ACK")
                 header = self._read(6, deadline)
@@ -88,6 +88,26 @@ class Transport:
                     raise ValueError("Invalid response header")
                 count = 7 + header[3] + (17 if self.key is not None and header[5] != 0x7F else 0)
                 response = decode_frame(header + self._read(count - 6, deadline), self.key)
+                # PQC replies may carry an explicit count or an implicit first fragment.
+                fragments = None
+                if response and response[0] == (command | 0x80):
+                    fragments = response[1]
+                    response = bytes([command]) + response[2:]
+                elif length is not None and len(response) >= 2 and response[1] == 0 and len(response) < length + 2:
+                    fragments = (length + 2 - len(response) + 252) // 253
+                if fragments is not None:
+                    if length is None or not 1 <= fragments <= 255:
+                        raise ValueError('Unexpected fragmented reply')
+                    for index in range(fragments):
+                        header = self._read(6, deadline)
+                        if header[:3] != b'\x00\x00\xff' or (header[3] + header[4]) & 255 or header[3] < 3:
+                            raise ValueError('Invalid continuation header')
+                        count = 7 + header[3] + (17 if self.key is not None else 0)
+                        part = decode_frame(header + self._read(count - 6, deadline), self.key, sequence=True)
+                        if not part or part[0] != index:
+                            raise ValueError('Out of order continuation')
+                        response += part[1:]
+                        if len(response) > length + 2: raise ValueError('Oversized reply')
                 if len(response) < 2 or response[0] != command:
                     raise PermissionError(f"Ankhor command 0x{command:02x} rejected")
                 if return_status:
@@ -137,7 +157,7 @@ class AnkhorDevice:
         self.transport, self.slot = transport, slot
 
     @classmethod
-    def connect(cls, port, pin, slot=0, *, initialize_slot=False):
+    def connect(cls, port, pin, slot=0, *, initialize_slot=False, create_if_missing=False):
         if not 1 <= len(pin) <= 32:
             raise ValueError("PIN must be 1..32 bytes")
         transport = Transport(port)
@@ -153,11 +173,12 @@ class AnkhorDevice:
                 transport.rpc(0x15, length=0)
             transport.rpc(0x14, pin, length=0)  # One real attempt even when already active.
             device = cls(transport, slot)
-            if initialize_slot:
+            if initialize_slot or create_if_missing:
                 status = transport.rpc(0x40, length=1)[0]
-                if status & (1 << slot):
+                if initialize_slot and status & (1 << slot):
                     raise ValueError("Signing slot already occupied; no overwrite attempted")
-                transport.rpc(0x42, bytes([slot]), length=0)
+                if not status & (1 << slot):
+                    transport.rpc(0x42, bytes([slot]), length=0)
             device.public_key()  # Fail immediately if slot has not been provisioned.
             return device
         except Exception:
